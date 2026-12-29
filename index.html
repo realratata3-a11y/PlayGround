@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Divisor de Almas — Arena</title>
+  <style>
+    :root{--ice:#9eefff;--cyan:#28dff4;--red:#ff4d76;--ink:#080d18}
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#060912;font-family:Arial,Helvetica,sans-serif}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none;color:white;overflow:hidden}
+    #topbar{position:absolute;left:28px;top:20px;width:330px}
+    .label{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#b9c8dc;margin-bottom:7px;text-shadow:0 2px 6px #000}
+    .bar{height:14px;border:2px solid rgba(220,239,255,.75);background:rgba(4,10,22,.75);transform:skewX(-14deg);box-shadow:0 0 15px rgba(78,206,255,.15);overflow:hidden}
+    #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ff2d63,#ff7894);box-shadow:0 0 14px #ff4772;transition:width .18s}
+    #reishi{position:absolute;right:28px;top:24px;text-align:right}.reishi-num{font-size:32px;font-weight:900;font-style:italic;text-shadow:0 3px 12px #000}.reishi-num span{color:var(--cyan)}
+    #combo{position:absolute;left:28px;top:90px;font-size:14px;letter-spacing:2px;color:#a7b7c8}.comboNum{font-size:42px;font-weight:900;color:white;text-shadow:0 0 18px var(--cyan)}
+    #skills{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:10px}
+    .skill{width:74px;height:74px;border:1px solid rgba(155,220,255,.35);background:linear-gradient(145deg,rgba(16,31,49,.9),rgba(5,9,20,.95));transform:skewX(-5deg);padding:6px;position:relative}
+    .key{position:absolute;top:-10px;left:-7px;width:24px;height:24px;border:1px solid #a4efff;background:#071421;text-align:center;line-height:22px;font-weight:bold;font-size:12px;transform:skewX(5deg);color:#c7f7ff}
+    .skillIcon{height:38px;display:grid;place-items:center;font-size:26px;text-shadow:0 0 12px #69eaff}.skillName{font-size:9px;text-align:center;letter-spacing:1px;color:#c4d2df}.cool{position:absolute;inset:0;background:rgba(2,5,10,.75);display:none;align-items:center;justify-content:center;font-size:18px;font-weight:bold}
+    #bossbar{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:min(390px,40vw);display:none}.boss-name{text-align:center;font-size:12px;letter-spacing:4px;margin-bottom:6px;text-shadow:0 2px 8px #000}
+    #bossbar .bar{height:10px;border-width:1px}#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#b42cff,#ff55aa);box-shadow:0 0 12px #d151ff}
+    #crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.8}.cross:before,.cross:after{content:'';position:absolute;background:white}.cross:before{width:18px;height:1px;left:0;top:8px}.cross:after{width:1px;height:18px;left:8px;top:0}
+    #zone{position:absolute;right:28px;bottom:30px;text-align:right;color:#bcd5e7;font-size:10px;letter-spacing:3px}#zone strong{display:block;color:white;font-size:16px;letter-spacing:2px;margin-top:4px}
+    #start,#gameover{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(21,78,99,.38),rgba(3,6,13,.93));display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;pointer-events:auto}
+    .title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(42px,7vw,92px);font-style:italic;font-weight:900;letter-spacing:-4px;text-shadow:0 0 30px rgba(80,220,255,.45);margin:0}.subtitle{letter-spacing:12px;color:#96ccdf;font-size:12px;margin:12px 0 28px}.startbox{border-top:1px solid rgba(160,220,255,.35);border-bottom:1px solid rgba(160,220,255,.35);padding:18px 45px;color:#becfda;font-size:13px;line-height:1.8}.play{margin-top:28px;border:1px solid #91efff;background:rgba(17,62,78,.7);color:white;padding:14px 34px;font-weight:bold;letter-spacing:3px;cursor:pointer;box-shadow:0 0 25px rgba(55,215,255,.25)}
+    #damage{position:absolute;inset:0;border:0 solid rgba(255,30,70,.7);transition:border-width .12s}
+    #gameover{display:none}#gameover h1{font-size:64px;margin:0;text-shadow:0 0 30px #ff3b68}
+    #toast{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);font-size:24px;font-weight:bold;letter-spacing:5px;opacity:0;text-shadow:0 0 18px white;transition:opacity .25s}
+    .mobile{display:none}@media(max-width:700px){#topbar{left:14px;top:12px;width:220px}#reishi{right:14px;top:14px}.reishi-num{font-size:24px}#skills{bottom:10px}.skill{width:58px;height:58px}.skillIcon{height:30px;font-size:21px}.skillName{font-size:8px}#zone{display:none}.mobile{display:block}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="topbar"><div class="label">Espírito Vital</div><div class="bar"><div id="hpFill"></div></div></div>
+    <div id="bossbar"><div class="boss-name">JUÍZ DO ABISMO</div><div class="bar"><div id="bossFill"></div></div></div>
+    <div id="reishi"><div class="label">Reishi</div><div class="reishi-num"><span id="score">0</span></div></div>
+    <div id="combo"><div class="comboNum"><span id="comboNum">1</span>×</div>CADEIA</div>
+    <div id="crosshair" class="cross"></div>
+    <div id="skills">
+      <div class="skill" id="s1"><div class="key">LMB</div><div class="skillIcon">⚔</div><div class="skillName">CORTE</div><div class="cool"></div></div>
+      <div class="skill" id="s2"><div class="key">E</div><div class="skillIcon">✦</div><div class="skillName">FENDA</div><div class="cool"></div></div>
+      <div class="skill" id="s3"><div class="key">Q</div><div class="skillIcon">◈</div><div class="skillName">GELO</div><div class="cool"></div></div>
+      <div class="skill" id="s4"><div class="key">R</div><div class="skillIcon">☄</div><div class="skillName">SENHOR</div><div class="cool"></div></div>
+    </div>
+    <div id="zone">CÉU 03<strong>HUECO RUÍNAS</strong></div>
+    <div id="toast"></div><div id="damage"></div>
+    <div id="start"><h1 class="title">DIVISOR</h1><div class="subtitle">DE ALMAS</div><div class="startbox">Extermine as entidades vazias<br>WASD para mover · Mouse para mirar · Clique para atacar<br>Q / E / R — habilidades espirituais</div><button class="play" id="play">INICIAR CAÇA</button></div>
+    <div id="gameover"><h1>CADEIA QUEBRADA</h1><div class="startbox">Você foi consumido pelas sombras.</div><button class="play" id="retry">RENASCER</button></div>
+  </div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,playing=false,gameOver=false,t=0,last=0,score=0,hp=100,combo=1,comboTimer=0,shake=0;
+const mouse={x:0,y:0,down:false}; let keys={};
+const player={x:0,y:0,z:1,r:13,a:0,inv:0};
+let enemies=[],effects=[],pickups=[]; let spawnTimer=0,boss=null,wave=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function project(x,y,z=0){const sx=W/2+x*(Math.min(W,H)/760)*(1-z*.18),sy=H*.58+y*(Math.min(W,H)/760)*(1-z*.12)-z*40;return{x:sx,y:sy,s:Math.min(W,H)/760*(1-z*.12)}}
+function rand(a,b){return a+Math.random*(b-a)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function spawnEnemy(bossie=false){if(bossie){boss={x:100,y:-180,r:38,hp:900,maxHp:900,a:0,slow:0,kind:'boss',hit:0};return} const a=Math.random()*Math.PI*2,d=rand(320,520);enemies.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:rand(11,17),hp:boss?55:40+wave*7,maxHp:boss?55:40+wave*7,a:0,slow:0,kind:Math.random()<.18?'fast':'normal',hit:0})}
+function reset(){enemies=[];effects=[];pickups=[];boss=null;score=0;hp=100;combo=1;wave=0;spawnTimer=0;player.x=0;player.y=100;gameOver=false;t=0;document.getElementById('gameover').style.display='none';document.getElementById('bossbar').style.display='none'}
+function start(){reset();playing=true;document.getElementById('start').style.display='none';for(let i=0;i<5;i++)spawnEnemy()}
+document.getElementById('play').onclick=start;document.getElementById('retry').onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(!playing)return;if(e.key.toLowerCase()==='q')ability('ice');if(e.key.toLowerCase()==='e')ability('fissure');if(e.key.toLowerCase()==='r')ability('nova')});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('mousemove',e=>{mouse.x=e.clientX-W/2;mouse.y=(e.clientY-H*.58)/(Math.min(W,H)/760)});addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();mouse.down=true;const q=e.touches[0];mouse.x=q.clientX-W/2;mouse.y=(q.clientY-H*.58)/(Math.min(W,H)/760)},{passive:false});canvas.addEventListener('touchmove',e=>{e.preventEvent?.();const q=e.touches[0];mouse.x=q.clientX-W/2;mouse.y=(q.clientY-H*.58)/(Math.min(W,H)/760)},{passive:false});canvas.addEventListener('touchend',()=>mouse.down=false);
+const cooldown={ice:0,fissure:0,nova:0};
+function ability(type){if(cooldown[type]>t)return;if(type==='ice'){cooldown[type]=t+8;enemies.forEach(e=>{if(dist(player,e)<170){e.slow=5;e.hp-=35;effects.push({x:e.x,y:e.y,type:'ice',life:.9,max:.9})}});effects.push({x:player.x,y:player.y,type:'icering',life:1,max:1})}
+if(type==='fissure'){cooldown[type]=t+5;const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);for(let i=0;i<12;i++){const d=i*32;effects.push({x:player.x+Math.cos(a)*d,y:player.y+Math.sin(a)*d,type:'slash',life:.35,max:.35,a:a})}enemies.forEach(e=>{const a2=Math.atan2(e.y-player.y,e.x-player.x),between=Math.abs(((a2-a+Math.PI*3)%(Math.PI*2))-Math.PI)<.32; if(dist(player,e)<390&&between){e.hp-=48;effects.push({x:e.x,y:e.y,type:'hit',life:.35,max:.35})}})}
+if(type==='nova'){cooldown[type]=t+16;effects.push({x:player.x,y:player.y,type:'nova',life:1.2,max:1.2});enemies.forEach(e=>{if(dist(player,e)<220){e.hp-=75;effects.push({x:e.x,y:e.y,type:'hit',life:.5,max:.5})}});boss&&boss.hp>0&&dist(player,boss)<220&&(boss.hp-=75);shake=12;toast('LIBERAÇÃO ESPIRITUAL')}
+}
+function toast(s){const el=document.getElementById('toast');el.textContent=s;el.style.opacity=1;clearTimeout(el._timer);el._timer=setTimeout(()=>el.style.opacity=0,900)}
+let slashCd=0;
+function attack(){if(t<slashCd)return;slashCd=t+.24;const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);player.a=a;effects.push({x:player.x,y:player.y,type:'slash',life:.22,max:.22,a:a});let hit=false;[...enemies,boss].filter(Boolean).forEach(e=>{const d=dist(player,e);const ea=Math.atan2(e.y-player.y,e.x-player.x);if(d<e.r+55&&Math.abs(((ea-a+Math.PI*3)%(Math.PI*2))-Math.PI)<.8){e.hp-=24;e.hit=.12;hit=true;effects.push({x:e.x,y:e.y,type:'hit',life:.3,max:.3})}});if(hit){combo++;combo=Math.min(combo,99);comboTimer=2;score+=combo*10}}
+function update(dt){t+=dt;for(const k in cooldown){if(cooldown[k]>t){const el=document.getElementById(k==='ice'?'s3':k==='fissure'?'s2':'s4').querySelector('.cool');el.style.display='flex';el.textContent=Math.ceil(cooldown[k]-t)}else{const el=document.getElementById(k==='ice'?'s3':k==='fissure'?'s2':'s4').querySelector('.cool');el.style.display='none'}}
+let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let len=Math.hypot(dx,dy)||1;player.x+=dx/len*(keys.shift?250:170)*dt;player.y+=dy/len*(keys.shift?250:170)*dt;player.x=Math.max(-520,Math.min(520,player.x));player.y=Math.max(-300,Math.min(330,player.y));
+if(mouse.down)attack();if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=1}player.inv=Math.max(0,player.inv-dt);
+spawnTimer-=dt;if(!boss&&spawnTimer<=0){spawnTimer=Math.max(.35,1.7-wave*.12);spawnEnemy();if(score>80&&enemies.length>3)wave++}
+if(!boss&&score>=650){boss={x:100,y:-180,r:38,hp:900,maxHp:900,a:0,slow:0,kind:'boss',hit:0};toast('JUÍZ DO ABISMO');document.getElementById('bossbar').style.display='block'}
+[...enemies,boss].filter(Boolean).forEach(e=>{e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,(e.slow||0)-dt);e.a=Math.atan2(player.y-e.y,player.x-e.x);const sp=(e.kind==='fast'?75:42)*(e.slow>0?.35:1)*(e.kind==='boss'?1.25:1);const d=dist(e,player);if(d>e.r+(e.kind==='boss'?30:45)){e.x+=Math.cos(e.a)*sp*dt;e.y+=Math.sin(e.a)*sp*dt}else if(player.inv<=0&&d<e.r+30){hp-=e.kind==='boss'?16:8;player.inv=.7;shake=8;document.getElementById('damage').style.borderWidth='18px';setTimeout(()=>document.getElementById('damage').style.borderWidth='0',100)}
+if(e.hp<=0){score+=e.kind==='boss'?500:35;for(let i=0;i<5;i++)pickups.push({x:e.x+(Math.random-.5)*20,y:e.y+(Math.random-.5)*20,vx:rand(-30,30),vy:rand(-30,30),life:12});if(e.kind==='boss'){boss=null;document.getElementById('bossbar').style.display='none';toast('JUÍZ SELADO')}}});
+for(let i=enemies.length-1;i>=0;i--)if(enemies[i].hp<=0)enemies.splice(i,1);
+pickups.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(dist(p,player)<35){hp=Math.min(100,hp+3);score+=5;p.life=0}});pickups=pickups.filter(p=>p.life>0);
+for(let i=effects.length-1;i>=0;i--){effects[i].life-=dt;if(effects[i].life<=0)effects.splice(i,1)}
+shake*=.85;if(hp<=0){hp=0;playing=false;document.getElementById('gameover').style.display='flex'}
+document.getElementById('hpFill').style.width=hp+'%';document.getElementById('score').textContent=Math.floor(score);document.getElementById('comboNum').textContent=combo;if(boss)document.getElementById('bossFill').style.width=(boss.hp/boss.maxHp*100)+'%';}
+function draw(){ctx.clearRect(0,0,W,H);const grd=ctx.createRadialGradient(W*.5,H*.55,40,W*.5,H*.55,Math.max(W,H)*.7);grd.addColorStop(0,'#163949');grd.addColorStop(.45,'#0a1a29');grd.addColorStop(1,'#050712');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ctx.save();ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake);
+// moon and distant spires
+let moon=project(-440,-300,-.2);ctx.fillStyle='rgba(155,230,255,.12)';ctx.beginPath();ctx.arc(moon.x,moon.y,80,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(5,10,20,.9)';for(let i=-5;i<=5;i++){let p=project(i*130,-390+Math.sin(i)*60,-.15);ctx.beginPath();ctx.moveTo(p.x-25,p.y+50);ctx.lineTo(p.x,p.y-170);ctx.lineTo(p.x+25,p.y+50);ctx.fill()}
+// floor
+ctx.fillStyle='#091724';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W,H);ctx.lineTo(project(620,400).x,project(620,400).y);ctx.lineTo(project(-620,400).x,project(-620,400).y);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(93,190,210,.12)';ctx.lineWidth=1;for(let r=-400;r<500;r+=55){let a=project(-650,r),b=project(650,r);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}for(let x=-600;x<=600;x+=100){let a=project(x,-420),b=project(x,420);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+// shadow ring
+let pp=project(player.x,player.y);ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(pp.x,pp.y+18,28,10,0,0,Math.PI*2);ctx.fill();
+// pickups
+pickups.forEach(p=>{let q=project(p.x,p.y);ctx.fillStyle='#62efff';ctx.shadowBlur=12;ctx.shadowColor='#62efff';ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
+// entities
+let all=[...enemies,boss].filter(Boolean).sort((a,b)=>a.y-b.y);all.forEach(e=>{let q=project(e.x,e.y);let s=q.s*(e.kind==='boss'?1.7:1);let pulse=.5+Math.sin(t*4+e.x)*.2;ctx.save();ctx.translate(q.x,q.y);ctx.fillStyle='rgba(5,4,12,.88)';ctx.beginPath();ctx.arc(0,-e.r*s*.15,e.r*s,0,Math.PI*2);ctx.fill();ctx.fillStyle=e.kind==='boss'?'#c13cff':'#5b2e79';ctx.beginPath();ctx.moveTo(-e.r*s,-e.r*s*.1);ctx.lineTo(-e.r*.5*s,-e.r*2*s);ctx.lineTo(e.r*.4*s,-e.r*s*.1);ctx.fill();ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowBlur=14;ctx.shadowColor='#ff83ce';ctx.beginPath();ctx.arc(-e.r*.28*s,-e.r*.18*s,2*s,0,Math.PI*2);ctx.arc(e.r*.28*s,-e.r*.18*s,2*s,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;if(e.hit>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(180,240,255,.45)';ctx.beginPath();ctx.arc(0,0,e.r*s*1.2,0,Math.PI*2);ctx.fill()}ctx.restore();if(e.hp<e.maxHp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-25,q.y-e.r*s-18,50,4);ctx.fillStyle='#df5cff';ctx.fillRect(q.x-25,q.y-e.r*s-18,50*Math.max(0,e.hp/e.maxHp),4)}});
+// player
+ctx.save();ctx.translate(pp.x,pp.y);ctx.rotate(player.a+Math.PI/2);ctx.fillStyle=player.inv>0?'#aaffff':'#dbeaf2';ctx.shadowBlur=10;ctx.shadowColor='#61e5ff';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(10,10);ctx.lineTo(0,6);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.fillStyle='#101a27';ctx.fillRect(-4,-1,8,13);ctx.fillStyle='#e9fbff';ctx.fillRect(-2,-24,4,19);ctx.shadowBlur=18;ctx.strokeStyle='#75efff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(1,-23);ctx.lineTo(1,-90);ctx.stroke();ctx.restore();ctx.shadowBlur=0;
+// effects
+ctx.globalCompositeOperation='lighter';effects.forEach(f=>{let q=project(f.x,f.y);let progress=1-f.life/f.max;ctx.save();ctx.translate(q.x,q.y);if(f.type==='slash'||f.type==='ice'||f.type==='nova'||f.type==='icering'||f.type==='hit'){ctx.strokeStyle=f.type==='nova'?'#b875ff':f.type==='ice'?'#75efff':'#dffcff';ctx.fillStyle=ctx.strokeStyle;ctx.globalAlpha=f.life/f.max;if(f.type==='slash'){ctx.rotate(f.a+Math.PI/2);ctx.lineWidth=5*(1-progress);ctx.beginPath();ctx.arc(0,0,65, -1.1,1.1);ctx.stroke()}else if(f.type==='nova'||f.type==='icering'||f.type==='hit'||f.type==='ice'){ctx.lineWidth=5*(1-progress);ctx.beginPath();ctx.arc(0,0,(f.type==='nova'?220:80)*progress,0,Math.PI*2);ctx.stroke();if(f.type==='hit'){ctx.fillRect(-3,-3,6,6)}}}ctx.restore()});ctx.globalCompositeOperation='source-over';ctx.restore();
+}
+let lastFrame=performance.now();function loop(now){let dt=Math.min(.033,(now-lastFrame)/1000||0);lastFrame=now;if(playing)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
